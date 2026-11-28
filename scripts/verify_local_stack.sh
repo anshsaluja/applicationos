@@ -238,13 +238,13 @@ compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP
   "SELECT count(*) > 0 FROM documents" | grep -qx t
 # A smoke pass is not sufficient if records disappear after the API restarts.
 # Capture a specific awaiting-approval checkpoint, not just aggregate row counts.
-persisted_checkpoint="$(compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
-  "SELECT status FROM workflow_checkpoints WHERE action_id = '$checkpoint_id'")"
-test "$persisted_checkpoint" = awaiting_approval
 if [[ -z "$checkpoint_id" ]]; then
   echo "No awaiting-approval workflow persisted by smoke test." >&2
   exit 1
 fi
+persisted_checkpoint="$(compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
+  "SELECT status FROM workflow_checkpoints WHERE action_id = '$checkpoint_id'")"
+test "$persisted_checkpoint" = awaiting_approval
 documents_before="$(compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
   "SELECT count(*) FROM documents")"
 requirements_before="$(compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
