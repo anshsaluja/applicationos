@@ -441,6 +441,12 @@ assert dispatch["reconciliation_required"] is False
 with post(f"/v1/workflows/{action_id}/request-review", {}) as response:
     repeated_review = json.load(response)
 assert repeated_review == original, "Duplicate review changed the durable checkpoint"
+with opener.open(base + f"/v1/workflows/{action_id}/dispatch-status", timeout=10) as response:
+    assert json.load(response) == dispatch, (
+        "Duplicate review changed dispatch state after API restart"
+    )
+with opener.open(base + f"/v1/workflows/{action_id}", timeout=10) as response:
+    assert json.load(response) == original, "Duplicate review mutated persisted checkpoint"
 print("Restart idempotency, approval and dispatch boundaries: PASS")
 PY
 # Exercise a real PostgreSQL process restart, not only an API restart.
