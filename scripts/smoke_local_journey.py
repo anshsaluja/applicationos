@@ -132,6 +132,7 @@ def main():
     assert replay["action_id"] == action_id
     assert replay["idempotency_key"] == workflow["idempotency_key"]
     assert replay["status"] == "pending"
+    assert replay == workflow, "Pending replay mutated the original checkpoint"
     # Reusing an idempotency key for a different action must fail closed.
     try:
         request("POST", "/v1/workflows", json.dumps({
@@ -144,6 +145,10 @@ def main():
     review = request("POST", "/v1/workflows/" + action_id + "/request-review", b"{}")
     assert review["status"] == "awaiting_approval"
     assert request("GET", "/v1/workflows/" + action_id)["status"] == "awaiting_approval"
+    awaiting_replay = request("POST", "/v1/workflows", json.dumps({
+        "action_id": action_id, "idempotency_key": "smoke-" + action_id
+    }).encode())
+    assert awaiting_replay == review, "Replay reset or mutated the approval checkpoint"
     # Opt-in approval path: require BOTH a disposable reviewer token and explicit local-only mode.
     # An ambient reviewer token alone must never authorize smoke-test decisions.
     token = os.getenv("APPLICATIONOS_SMOKE_REVIEW_TOKEN", "")
