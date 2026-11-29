@@ -267,6 +267,9 @@ def main():
             assert completed_replay["idempotency_key"] == completed["idempotency_key"]
             assert completed_replay == completed, "Replay mutated the terminal checkpoint"
             assert dispatch_one_synthetic(factory, action_id=receipt.action_id) is None
+            assert request("GET", "/v1/workflows/" + action_id + "/dispatch-status") == dispatch, (
+                "Terminal replay changed dispatch state or receipt validity"
+            )
             with factory.begin() as session:
                 replay_receipt = session.get(SyntheticReceiptRow, receipt.action_id)
                 assert replay_receipt is not None, "Replay removed the synthetic receipt"
