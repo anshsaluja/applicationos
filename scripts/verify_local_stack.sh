@@ -453,6 +453,9 @@ PY
 # A connection pool may hold stale sockets briefly; wait for the API's actual
 # database-backed readiness endpoint before asserting durable state.
 compose restart postgres
+# Force a fresh API process after the database restart as well: the final
+# probes must not succeed solely from process-local cached workflow state.
+compose restart api
 python3 - <<'PY'
 import json
 import time
