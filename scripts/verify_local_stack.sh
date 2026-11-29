@@ -191,7 +191,7 @@ import uuid
 result = json.loads(os.environ["SMOKE_RESULT"])
 assert result["result"] == "PASS", "Smoke journey did not pass"
 action_id = result["workflow_id"]
-uuid.UUID(action_id)
+action_id = str(uuid.UUID(action_id))
 print(action_id)
 PY
 )"
@@ -205,7 +205,7 @@ import uuid
 
 result = json.loads(os.environ["SMOKE_RESULT"])
 value = result["document_id"]
-uuid.UUID(value)
+value = str(uuid.UUID(value))
 print(value)
 PY
 )"
@@ -216,7 +216,7 @@ import uuid
 
 result = json.loads(os.environ["SMOKE_RESULT"])
 value = result["workspace_id"]
-uuid.UUID(value)
+value = str(uuid.UUID(value))
 print(value)
 PY
 )"
