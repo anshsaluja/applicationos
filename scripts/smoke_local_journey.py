@@ -2,7 +2,8 @@
 """Local-only ApplicationOS HTTP + PostgreSQL journey smoke test.
 
 Requires the Compose API and database to be running. Uses synthetic instructions
-and never approves or dispatches an action.
+and defaults to stopping before approval. Explicit local-only opt-in permits
+synthetic no-op execution with a disposable reviewer credential.
 """
 import hashlib
 import json
@@ -162,6 +163,14 @@ def main():
     assert request("GET", "/v1/workflows/" + action_id)["status"] == "awaiting_approval", (
         "Forged reviewer request mutated the pending approval state"
     )
+    # Forged approval must not create any dispatch artifacts.
+    pending_dispatch = request("GET", "/v1/workflows/" + action_id + "/dispatch-status")
+    assert pending_dispatch["action_id"] == action_id
+    assert pending_dispatch["workflow_status"] == "awaiting_approval"
+    assert pending_dispatch["outbox_status"] is None
+    assert pending_dispatch["synthetic_receipt_present"] is False
+    assert pending_dispatch["synthetic_receipt_valid"] is False
+    assert pending_dispatch["reconciliation_required"] is False
     if os.getenv("APPLICATIONOS_SMOKE_SYNTHETIC_EXECUTION") == "local-only" and not token:
         raise AssertionError("Synthetic execution was requested without an approval test token")
     if token and os.getenv("APPLICATIONOS_SMOKE_SYNTHETIC_EXECUTION") == "local-only":
