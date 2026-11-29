@@ -267,7 +267,17 @@ def main():
                 persisted_receipt = session.get(SyntheticReceiptRow, receipt.action_id)
                 assert persisted_receipt is not None
                 assert persisted_receipt.action_id == receipt_action_id
-            assert request("GET", "/v1/workflows/" + rejected_action_id)["status"] == "failed"
+            # Replaying a rejected intent must preserve its terminal state too.
+            rejected_checkpoint = request("GET", "/v1/workflows/" + rejected_action_id)
+            assert rejected_checkpoint["status"] == "failed"
+            rejected_replay = request("POST", "/v1/workflows", json.dumps({
+                "action_id": rejected_action_id,
+                "idempotency_key": "smoke-reject-" + rejected_action_id,
+            }).encode())
+            assert rejected_replay == rejected_checkpoint, "Replay mutated rejected checkpoint"
+            assert dispatch_one_synthetic(factory, action_id=rejected_uuid) is None
+            with factory.begin() as session:
+                assert session.get(SyntheticReceiptRow, rejected_uuid) is None
             rejected_dispatch = request("GET", "/v1/workflows/" + rejected_action_id + "/dispatch-status")
             assert rejected_dispatch["workflow_status"] == "failed"
             assert rejected_dispatch["outbox_status"] is None
