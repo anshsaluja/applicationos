@@ -491,6 +491,9 @@ jobs:
           rejected_before=$(curl --fail --silent --show-error --max-time 15 "http://127.0.0.1:8000/v1/workflows/$rejected_id")
           rejected_dispatch_before=$(curl --fail --silent --show-error --max-time 15 "http://127.0.0.1:8000/v1/workflows/$rejected_id/dispatch-status")
           printf '%s' "$rejected_dispatch_before" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["workflow_status"] == "failed"; assert d["outbox_status"] is None; assert d["synthetic_receipt_present"] is False; assert d["reconciliation_required"] is False'
+          # Snapshot exact relational counts before restarting the database.
+          relational_before=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
+            "SELECT (SELECT count(*) FROM documents), (SELECT count(*) FROM requirements), (SELECT count(*) FROM workflow_checkpoints)")
           docker compose restart postgres
           # Compose restart does not guarantee that the application has
           # re-established a usable database connection. Check both layers.
@@ -531,6 +534,9 @@ jobs:
           # requirements were lost. Assert persisted relational records too.
           docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
             "SELECT (SELECT count(*) FROM documents) > 0 AND (SELECT count(*) FROM requirements) > 0" | grep -qx t
+          relational_after=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
+            "SELECT (SELECT count(*) FROM documents), (SELECT count(*) FROM requirements), (SELECT count(*) FROM workflow_checkpoints)")
+          test "$relational_before" = "$relational_after" || { echo "Relational record counts changed after DB restart" >&2; exit 1; }
           # Replaying a rejected action after database recovery must not reopen it.
           python3 - "$rejected_id" "$rejected_before" <<'PY'
           import json
