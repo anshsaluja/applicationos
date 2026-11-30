@@ -531,6 +531,32 @@ jobs:
           # requirements were lost. Assert persisted relational records too.
           docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
             "SELECT (SELECT count(*) FROM documents) > 0 AND (SELECT count(*) FROM requirements) > 0" | grep -qx t
+          # Replaying a rejected action after database recovery must not reopen it.
+          python3 - "$rejected_id" "$rejected_before" <<'PY'
+          import json
+          import sys
+          import urllib.request
+
+          action_id, original_json = sys.argv[1:]
+          original = json.loads(original_json)
+          payload = json.dumps({
+              "action_id": action_id,
+              "idempotency_key": original["idempotency_key"],
+          }).encode()
+          request = urllib.request.Request(
+              "http://127.0.0.1:8000/v1/workflows", data=payload,
+              headers={"Content-Type": "application/json"}, method="POST",
+          )
+          with urllib.request.urlopen(request, timeout=15) as response:
+              replay = json.load(response)
+          assert replay["action_id"] == action_id
+          assert replay["status"] == "failed"
+          assert replay["idempotency_key"] == original["idempotency_key"]
+          PY
+          rejected_replay=$(curl --fail --silent --show-error --max-time 15 "http://127.0.0.1:8000/v1/workflows/$rejected_id")
+          rejected_dispatch_replay=$(curl --fail --silent --show-error --max-time 15 "http://127.0.0.1:8000/v1/workflows/$rejected_id/dispatch-status")
+          test "$rejected_replay" = "$rejected_before"
+          test "$rejected_dispatch_replay" = "$rejected_dispatch_before"
           # Exercise a fresh persisted request after reconnection, not just reads.
           docker compose exec -T \
             -e APPLICATIONOS_SMOKE_REVIEW_TOKEN="$APPLICATIONOS_REVIEW_TOKEN" \
