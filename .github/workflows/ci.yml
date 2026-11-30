@@ -566,6 +566,9 @@ jobs:
           rejected_dispatch_replay=$(curl --fail --silent --show-error --max-time 15 "http://127.0.0.1:8000/v1/workflows/$rejected_id/dispatch-status")
           test "$rejected_replay" = "$rejected_before"
           test "$rejected_dispatch_replay" = "$rejected_dispatch_before"
+          # Rejected replays must not mutate persisted records.
+          content_replay=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT md5(string_agg(row_to_json(d)::text, ',' ORDER BY row_to_json(d)::text)) FROM documents d), (SELECT md5(string_agg(row_to_json(r)::text, ',' ORDER BY row_to_json(r)::text)) FROM requirements r), (SELECT md5(string_agg(row_to_json(w)::text, ',' ORDER BY row_to_json(w)::text)) FROM workflow_checkpoints w), (SELECT md5(string_agg(row_to_json(a)::text, ',' ORDER BY row_to_json(a)::text)) FROM approval_decisions a)")
+          test "$content_replay" = "$content_after" || { echo "Rejected replay mutated persisted records" >&2; exit 1; }
           # Exercise a fresh persisted request after reconnection, not just reads.
           docker compose exec -T \
             -e APPLICATIONOS_SMOKE_REVIEW_TOKEN="$APPLICATIONOS_REVIEW_TOKEN" \
