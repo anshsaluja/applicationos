@@ -494,7 +494,7 @@ jobs:
           # Snapshot exact relational counts before restarting the database.
           relational_before=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
             "SELECT (SELECT count(*) FROM documents), (SELECT count(*) FROM requirements), (SELECT count(*) FROM workflow_checkpoints)")
-          content_before=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT md5(string_agg(row_to_json(d)::text, ',' ORDER BY row_to_json(d)::text)) FROM documents d), (SELECT md5(string_agg(row_to_json(r)::text, ',' ORDER BY row_to_json(r)::text)) FROM requirements r)")
+          content_before=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT md5(string_agg(row_to_json(d)::text, ',' ORDER BY row_to_json(d)::text)) FROM documents d), (SELECT md5(string_agg(row_to_json(r)::text, ',' ORDER BY row_to_json(r)::text)) FROM requirements r), (SELECT md5(string_agg(row_to_json(w)::text, ',' ORDER BY row_to_json(w)::text)) FROM workflow_checkpoints w), (SELECT md5(string_agg(row_to_json(a)::text, ',' ORDER BY row_to_json(a)::text)) FROM approval_decisions a)")
           docker compose restart postgres
           # Compose restart does not guarantee that the application has
           # re-established a usable database connection. Check both layers.
@@ -538,8 +538,8 @@ jobs:
           relational_after=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc \
             "SELECT (SELECT count(*) FROM documents), (SELECT count(*) FROM requirements), (SELECT count(*) FROM workflow_checkpoints)")
           test "$relational_before" = "$relational_after" || { echo "Relational record counts changed after DB restart" >&2; exit 1; }
-          content_after=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT md5(string_agg(row_to_json(d)::text, ',' ORDER BY row_to_json(d)::text)) FROM documents d), (SELECT md5(string_agg(row_to_json(r)::text, ',' ORDER BY row_to_json(r)::text)) FROM requirements r)")
-          test "$content_before" = "$content_after" || { echo "Document or requirement content changed after DB restart" >&2; exit 1; }
+          content_after=$(docker compose exec -T postgres psql -U applicationos -d applicationos -v ON_ERROR_STOP=1 -Atc "SELECT (SELECT md5(string_agg(row_to_json(d)::text, ',' ORDER BY row_to_json(d)::text)) FROM documents d), (SELECT md5(string_agg(row_to_json(r)::text, ',' ORDER BY row_to_json(r)::text)) FROM requirements r), (SELECT md5(string_agg(row_to_json(w)::text, ',' ORDER BY row_to_json(w)::text)) FROM workflow_checkpoints w), (SELECT md5(string_agg(row_to_json(a)::text, ',' ORDER BY row_to_json(a)::text)) FROM approval_decisions a)")
+          test "$content_before" = "$content_after" || { echo "Document, requirement, checkpoint or approval content changed after DB restart" >&2; exit 1; }
           # Replaying a rejected action after database recovery must not reopen it.
           python3 - "$rejected_id" "$rejected_before" <<'PY'
           import json
