@@ -168,6 +168,17 @@ jobs:
           node-version: '22'
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
+      - name: Verify generated dependency lockfile supports clean install
+        run: |
+          test -s package-lock.json
+          npm ci --no-audit --no-fund
+      - name: Upload validated frontend dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-package-lock
+          path: apps/web/package-lock.json
+          if-no-files-found: error
+          retention-days: 3
       - name: Typecheck
         run: npx tsc --noEmit
       - name: Production build
