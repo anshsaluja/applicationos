@@ -2,7 +2,7 @@
 
 An approval-gated agentic workflow platform that converts application documents into traceable requirements, supporting evidence, and durable action plans. The reference use case is an apartment application.
 
-## What you can explore
+## Key features
 
 - PDF and text ingestion with bounded parsing, content hashes and source provenance.
 - Requirement extraction, evidence evaluation and dependency-aware planning.
@@ -60,11 +60,9 @@ For an isolated clean-start smoke check, run `bash scripts/verify_local_stack.sh
 
 For frontend-only checks, run `npm install`, `npx tsc --noEmit`, `npm run build`, and `npm run test:e2e` in `apps/web`. For API checks, install `pip install -e '.[dev]'` in `apps/api`, configure a disposable pgvector test database and run `ruff check .` and `pytest -q`.
 
-## Current status — December 3, 2026
+## Project scope
 
-The development checkpoint [f6a54d3](https://github.com/anshsaluja/ApplicationOS/commit/f6a54d3fdaf73c0153775f28a278900ffd27b07c) passed [remote CI](https://github.com/anshsaluja/ApplicationOS/actions/runs/46731854692) and was merged into main for owner review in [PR #3](https://github.com/anshsaluja/ApplicationOS/pull/3). That CI result applies to the development checkpoint, not automatically to subsequent commits.
-
-**Remaining release gates:** independent local clean-start E2E, frontend lockfile integration and reproducible installs, dependency security audit and final review. Public deployment is intentionally deferred. This is a review checkpoint, not a production-ready release. No paid infrastructure is required or authorized.
+ApplicationOS is a local-first reference implementation using synthetic execution adapters. Automated integration checks run through [GitHub Actions](https://github.com/anshsaluja/ApplicationOS/actions). The project is not publicly deployed; independent local acceptance testing is documented in the verification guide.
 
 ## Repository guide
 
@@ -75,4 +73,3 @@ The development checkpoint [f6a54d3](https://github.com/anshsaluja/ApplicationOS
 - [Roadmap](ROADMAP.md)
 - [GitHub Actions](https://github.com/anshsaluja/ApplicationOS/actions)
 
-Development continues on `dev`; `main` contains reviewable checkpoints. Do not deploy until the full local release gates pass.
